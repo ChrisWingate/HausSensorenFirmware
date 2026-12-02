@@ -5,34 +5,42 @@
 #include <cstdint>
 
 static i2s_chan_handle_t rxKanal = nullptr;
-
+static int maxPegel = 0;
 
 void mikrofonStart() {
-    i2s_config_t c = {};
-    c.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX);
-    c.sample_rate = 32000;
-    c.bits_per_sample = I2S_BITS_PER_SAMPLE_32BIT;
-    c.channel_format = I2S_CHANNEL_FMT_ONLY_LEFT;
-    c.communication_format = I2S_COMM_FORMAT_STAND_I2S;
-    c.dma_buf_count = 4;
-    c.dma_buf_len = 256;
+    i2s_chan_config_t kanal = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
 
-    i2s_pin_config_t p = {};
-    p.mck_io_num = I2S_PIN_NO_CHANGE;
-    p.bck_io_num = 4;
-    p.ws_io_num = 5;
-    p.data_out_num = I2S_PIN_NO_CHANGE;
-    p.data_in_num = 6;
+    if (i2s_new_channel(&kanal, nullptr, &rxKanal) != ESP_OK)
+    {
+        Serial.println("I2S Kanalfehler");
+        return;
+    }
+    
+    i2s_std_config_t config = {
+        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(32000),
+        .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO),
+        .gpio_cfg = {
+            .mclk = I2S_GPIO_UNUSED,
+            .bclk = GPIO_NUM_4,
+            .ws = GPIO_NUM_5,
+            .dout = I2S_GPIO_UNUSED,
+            .din = GPIO_NUM_6
+        }
+    };
 
-    i2s_driver_install(I2S_NUM_0, &c, 0, nullptr);
-    i2s_set_pin(I2S_NUM_0, &p);
+    config.slot_cfg.slot_mask = I2S_STD_SLOT_LEFT;
+
+    if (i2s_channel_init_std_mode( rxKanal, &config) != ESP_OK || i2s_channel_enable(rxKanal) != ESP_OK)
+    {
+        Serial.println("I2S Initialisierungsfehler");
+    }
 }
 
 int mikrofonPegel() {
     int32_t daten[256];
     size_t bytes = 0;
 
-    if (i2s_read(I2S_NUM_0, daten, sizeof(daten), &bytes, pdMS_TO_TICKS(200)) != ESP_OK || bytes == 0)
+    if (rxKanal == nullptr || i2s_channel_read(rxKanal, daten, sizeof(daten), &bytes, 200) != ESP_OK || bytes == 0)
         return -1;
     
     int minimum = INT32_MAX;
@@ -45,4 +53,19 @@ int mikrofonPegel() {
     }
 
     return maximum - minimum;
+}
+
+void mikrofonAktualisieren() {
+    int pegel = mikrofonPegel();
+    if (pegel > maxPegel)
+    {
+        maxPegel = pegel;
+    }
+}
+
+int mikrofonMaximumAbholen()
+{
+    int wert = maxPegel;
+    maxPegel = 0;
+    return wert;
 }

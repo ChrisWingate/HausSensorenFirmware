@@ -3,34 +3,42 @@
 #include "mikrofon.h"
 #include "scd41.h"
 #include "sht40.h"
+#include "rs485.h"
 
 void setup() {
-  Serial.begin(115200);
-  Serial1.begin(9000, SERIAL_8N1, 16, 17);
+    Serial.begin(115200);
+    rs485Start();
+    delay(1000);
 
-  delay(1000);
-
-  Wire.begin(8,9);
-
-  mikrofonStart();
-  scd41Start();
+    Wire.begin(8,9);
+    mikrofonStart();
+    scd41Start();
 }
 
 void loop() {
-  sht40Lesen();
-  scd41Lesen();
-  int maxPegel = 0;
-  unsigned long start = millis();
+    mikrofonAktualisieren();
+    scd41Lesen();
+  
+    static unsigned long letzteTemp = 0;
+    if (millis() - letzteTemp >= 3000)
+    {
+        letzteTemp = millis();
+        sht40Lesen();
+    }
 
-  while (millis() - start < 2000)
-  {
-    int pegel = mikrofonPegel();
+    static unsigned long letzterPegel = 0;
+    if (millis() - letzterPegel >= 1000)
+    {
+        letzterPegel = millis();
+        Serial.printf("Mikrofon: %d\n", mikrofonMaximumAbholen());
+    }
 
-    if(pegel > maxPegel)
-      maxPegel = pegel;
-  }
+    static unsigned long letzteUebertragung = 0;
+    if (millis() - letzteUebertragung >= 2000)
+    {
+        letzteUebertragung = millis();
+        rs485Senden("Hallo über den RS485!");
+    }
+    
 
-  Serial.printf("Mikrofon Maximum: %d\n", maxPegel);
-
-  Serial1.println("Hallo über CAT");
 }
