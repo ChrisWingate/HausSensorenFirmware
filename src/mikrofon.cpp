@@ -3,6 +3,18 @@
 #include <Arduino.h>
 #include <driver/i2s_std.h>
 #include <cstdint>
+#include <arduinoFFT.h>
+
+constexpr int FFT_SAMPLES = 512;
+
+static float real[FFT_SAMPLES];
+static float imag[FFT_SAMPLES];
+
+
+static ArduinoFFT<float> fft(real, imag, FFT_SAMPLES, 32000.0f);
+
+static float frequenzAktuell = 0;
+static float frequenzMaximum = 0;
 
 static i2s_chan_handle_t rxKanal = nullptr;
 static int maxPegel = 0;
@@ -37,7 +49,7 @@ void mikrofonStart() {
 }
 
 int mikrofonPegel() {
-    int32_t daten[256];
+    int32_t daten[FFT_SAMPLES];
     size_t bytes = 0;
 
     if (rxKanal == nullptr || i2s_channel_read(rxKanal, daten, sizeof(daten), &bytes, 200) != ESP_OK || bytes == 0)
@@ -52,6 +64,26 @@ int mikrofonPegel() {
         if (wert > maximum) maximum = wert;
     }
 
+    if (bytes == sizeof(daten) && maximum - minimum > 500)
+    {
+        for (int i = 0; i < FFT_SAMPLES; i++)
+        {
+            real[i] = daten[i] >> 14;
+            imag[i] = 0;
+        }
+
+        fft.dcRemoval();
+        fft.windowing(FFTWindow::Hamming, FFTDirection::Forward);
+        fft.compute(FFTDirection::Forward);
+        fft.complexToMagnitude();
+
+        frequenzAktuell = fft.majorPeak();
+    }
+    else
+    {
+        frequenzAktuell = 0;
+    }
+
     return maximum - minimum;
 }
 
@@ -60,6 +92,7 @@ void mikrofonAktualisieren() {
     if (pegel > maxPegel)
     {
         maxPegel = pegel;
+        frequenzMaximum = frequenzAktuell;
     }
 }
 
@@ -67,5 +100,12 @@ int mikrofonMaximumAbholen()
 {
     int wert = maxPegel;
     maxPegel = 0;
+    return wert;
+}
+
+float mikrofonFrequenzAbholen()
+{
+    float wert = frequenzMaximum;
+    frequenzMaximum = 0;
     return wert;
 }

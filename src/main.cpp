@@ -31,6 +31,7 @@ void loop() {
     {
         letzterPegel = millis();
         Serial.printf("Mikrofon: %d\n", mikrofonMaximumAbholen());
+        Serial.printf("Dominante Frequenz: %.0f Hz\n", mikrofonFrequenzAbholen());
     }
 
     static unsigned long letzteUebertragung = 0;
