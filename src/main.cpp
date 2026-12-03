@@ -24,6 +24,13 @@ void loop() {
     {
         letzteTemp = millis();
         sht40Lesen();
+
+        auto klima = sht40LetzteWerte();
+
+        if (klima.gueltig)
+        {
+            Serial.printf("Temperatur: %.2f | Feuchte: %.1f\n", klima.temperatur, klima.feuchtigkeit);
+        }
     }
 
     static unsigned long letzterPegel = 0;
@@ -38,7 +45,21 @@ void loop() {
     if (millis() - letzteUebertragung >= 2000)
     {
         letzteUebertragung = millis();
-        rs485Senden("Hallo über den RS485!");
+        auto klima = sht40LetzteWerte();
+
+        if (klima.gueltig)
+        {
+            char temperatur[20];
+            char feuchtigkeit[20];
+            char json[128];
+
+            dtostrf(klima.temperatur, 0, 2, temperatur);
+            dtostrf(klima.feuchtigkeit, 0, 1, feuchtigkeit);
+
+            sniprintf(json, sizeof(json),"{\"node\":\"zimmer01\",\"temp_c\":%s,\"rh_pct\":%s}",temperatur, feuchtigkeit);
+
+            rs485Senden(json);
+        }
     }
     
 
