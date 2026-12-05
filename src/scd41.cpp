@@ -4,6 +4,7 @@
 #include <Wire.h>
 
 constexpr uint8_t SCD41 = 0x62;
+static Scd41Werte letzteWerte;
 
 void scd41Start() {
     Wire.beginTransmission(SCD41);
@@ -30,11 +31,22 @@ void scd41Lesen() {
     }
 
     uint16_t co2 = (Wire.read() << 8) | Wire.read();
+    Wire.read();
+    uint16_t rawTemp = (Wire.read() << 8) | Wire.read();
+    Wire.read();
+    uint16_t rawHumidity = (Wire.read() << 8) | Wire.read();
+    Wire.read();
 
-    // restliche Bytes verwerfen
-    for (int i = 0; i < 7; i++)
-    {
-        Wire.read();
-    }
+    float temperatur = -45.0f + 175.0f * rawTemp / 65535.0f;
+    float feuchtigkeit = -6.0f + 125.0f * rawHumidity / 65535.0f;
+    feuchtigkeit = constrain(feuchtigkeit, 0.0f, 100.0f);
+
+    letzteWerte = {co2, temperatur, feuchtigkeit, true};
     Serial.printf("CO2: %u ppm\n", co2);
+    Serial.print(temperatur, 2);
+}
+
+Scd41Werte scd41LetzteWerte()
+{
+    return letzteWerte;
 }
