@@ -6,6 +6,7 @@
 #include <arduinoFFT.h>
 
 constexpr int FFT_SAMPLES = 512;
+constexpr int MIKROFON_FFT_SCHWELLE = 2000;
 
 static float real[FFT_SAMPLES];
 static float imag[FFT_SAMPLES];
@@ -64,7 +65,7 @@ int mikrofonPegel() {
         if (wert > maximum) maximum = wert;
     }
 
-    if (bytes == sizeof(daten) && maximum - minimum > 500)
+    if (bytes == sizeof(daten) && maximum - minimum > MIKROFON_FFT_SCHWELLE)
     {
         for (int i = 0; i < FFT_SAMPLES; i++)
         {
