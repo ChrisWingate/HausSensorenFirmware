@@ -14,11 +14,6 @@ void scd41Start() {
 }
 
 void scd41Lesen() {
-    static unsigned long zuletzt = 0;
-
-    if (millis() - zuletzt < 6000) return;
-    zuletzt = millis();
-
     letzteWerte.gueltig = false;
 
     Wire.beginTransmission(SCD41);
@@ -45,8 +40,8 @@ void scd41Lesen() {
     feuchtigkeit = constrain(feuchtigkeit, 0.0f, 100.0f);
 
     letzteWerte = {co2, temperatur, feuchtigkeit, true};
-    Serial.printf("CO2: %u ppm\n", co2);
-    Serial.print(temperatur, 2);
+    // Serial.printf("CO2: %u ppm\n", co2);
+    // Serial.print(temperatur, 2);
 }
 
 Scd41Werte scd41LetzteWerte()

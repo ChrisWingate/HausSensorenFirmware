@@ -89,7 +89,12 @@ int mikrofonPegel() {
 }
 
 void mikrofonAktualisieren() {
+    static unsigned long startzeit = millis();
+
     int pegel = mikrofonPegel();
+    if (millis() - startzeit < 1000)
+        return;
+
     if (pegel > maxPegel)
     {
         maxPegel = pegel;
