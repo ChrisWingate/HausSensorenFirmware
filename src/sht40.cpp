@@ -9,13 +9,14 @@ static Sht40Werte letzteWerte;
 
 void sht40Lesen()
 {
+    letzteWerte.gueltig = false;
+    
     Wire.beginTransmission(SENSOR_ADDR);
     Wire.write(0xFD);
 
     if (Wire.endTransmission() != 0)
     {
         Serial.println("Sensor antwortet nicht.");
-        delay(2000);
         return;
     }
 
@@ -24,7 +25,6 @@ void sht40Lesen()
     if (Wire.requestFrom(SENSOR_ADDR, (uint8_t)6) != 6)
     {
         Serial.println("Fehler beim Lesen");
-        delay(2000);
         return;
     }
 

@@ -5,6 +5,8 @@
 #include "sht40.h"
 #include "rs485.h"
 
+constexpr char KNOTEN_ID[] = "zimmer01";
+
 void setup() {
     Serial.begin(115200);
     rs485Start();
@@ -15,36 +17,9 @@ void setup() {
     scd41Start();
 }
 
-void loop() {
-    mikrofonAktualisieren();
-    scd41Lesen();
-  
-    static unsigned long letzteTemp = 0;
-    if (millis() - letzteTemp >= 3000)
-    {
-        letzteTemp = millis();
-        sht40Lesen();
+static void messwerteSenden()
+{
 
-        auto klima = sht40LetzteWerte();
-
-        if (klima.gueltig)
-        {
-            Serial.printf("Temperatur: %.2f | Feuchte: %.1f\n", klima.temperatur, klima.feuchtigkeit);
-        }
-    }
-
-    // static unsigned long letzterPegel = 0;
-    // if (millis() - letzterPegel >= 1000)
-    // {
-    //     letzterPegel = millis();
-    //     Serial.printf("Mikrofon: %d\n", mikrofonMaximumAbholen());
-    //     Serial.printf("Dominante Frequenz: %.0f Hz\n", mikrofonFrequenzAbholen());
-    // }
-
-    static unsigned long letzteUebertragung = 0;
-    if (millis() - letzteUebertragung >= 2000)
-    {
-        letzteUebertragung = millis();
         auto klima = sht40LetzteWerte();
         auto scd = scd41LetzteWerte();
 
@@ -67,7 +42,7 @@ void loop() {
             dtostrf(scd.feuchtigkeit, 0, 1, scdFeuchtigkeit);
 
             sniprintf(json, sizeof(json),
-                "{\"node\":\"zimmer01\","
+                "{\"node\":\"%s\","
                 "\"temp_c\":%s,"
                 "\"rh_pct\":%s,"
                 "\"co2_ppm\":%u,"
@@ -75,6 +50,7 @@ void loop() {
                 "\"scd_rh_pct\":%s,"
                 "\"mic_level\":%d,"
                 "\"mic_freq_hz\":%s}",
+                KNOTEN_ID,
                 temperatur, 
                 feuchtigkeit, 
                 scd.co2, 
@@ -86,6 +62,31 @@ void loop() {
             Serial.println(json);
             rs485Senden(json);
         }
+}
+
+void loop() {
+    mikrofonAktualisieren();
+    scd41Lesen();
+  
+    static unsigned long letzteTemp = 0;
+    if (millis() - letzteTemp >= 3000)
+    {
+        letzteTemp = millis();
+        sht40Lesen();
+
+        auto klima = sht40LetzteWerte();
+
+        if (klima.gueltig)
+        {
+            Serial.printf("Temperatur: %.2f | Feuchte: %.1f\n", klima.temperatur, klima.feuchtigkeit);
+        }
+    }
+
+    static unsigned long letzteUebertragung = 0;
+    if (millis() - letzteUebertragung >= 2000)
+    {
+        letzteUebertragung = millis();
+        messwerteSenden();
     }
     
 

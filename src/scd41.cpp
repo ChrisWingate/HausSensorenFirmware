@@ -18,6 +18,9 @@ void scd41Lesen() {
 
     if (millis() - zuletzt < 6000) return;
     zuletzt = millis();
+
+    letzteWerte.gueltig = false;
+
     Wire.beginTransmission(SCD41);
     Wire.write(0xEC);
     Wire.write(0x05);
@@ -38,7 +41,7 @@ void scd41Lesen() {
     Wire.read();
 
     float temperatur = -45.0f + 175.0f * rawTemp / 65535.0f;
-    float feuchtigkeit = -6.0f + 125.0f * rawHumidity / 65535.0f;
+    float feuchtigkeit = 100.0f * rawHumidity / 65535.0f;
     feuchtigkeit = constrain(feuchtigkeit, 0.0f, 100.0f);
 
     letzteWerte = {co2, temperatur, feuchtigkeit, true};
