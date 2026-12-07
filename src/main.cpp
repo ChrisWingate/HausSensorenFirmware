@@ -27,6 +27,7 @@ static void mikrofonWerteSenden()
                            KNOTEN_ID, micPegel, micFreq);
     if (laenge < 0 || laenge >= sizeof(json))
         return;
+    rs485Senden(json);
 }
 
 static void klimaWerteSenden()
@@ -49,7 +50,7 @@ static void klimaWerteSenden()
 
         int laenge = sniprintf(json, sizeof(json),
                   "{\"node\":\"%s\","
-                  "\"type\":klima\","
+                  "\"type\":\"klima\","
                   "\"temp_c\":%s,"
                   "\"rh_pct\":%s,"
                   "\"co2_ppm\":%u,"
