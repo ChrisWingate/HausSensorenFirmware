@@ -11,7 +11,7 @@ void rs485Senden(const char* nachricht)
     Serial1.println(nachricht);
 }
 
-bool rs485EmpfangPruefen(const char* knotenId)
+Rs485Anfrage rs485EmpfangPruefen(const char* knotenId)
 {
     static String empfang;
 
@@ -23,12 +23,20 @@ bool rs485EmpfangPruefen(const char* knotenId)
         {
             empfang.trim();
 
-            bool erkannt = empfang == String("GET ") + knotenId;
+            String basis = String("GET ") + knotenId;
+            Rs485Anfrage anfrage = Rs485Anfrage::Keine;
 
+            if (empfang == basis)
+                anfrage = Rs485Anfrage::Alle;
+            else if (empfang == basis + " MIC")
+                anfrage = Rs485Anfrage::Mic;
+            else if (empfang == basis + " KLIMA")
+                anfrage = Rs485Anfrage::Klima;
+            
             empfang = "";
 
-            if (erkannt)
-                return true;
+            if (anfrage != Rs485Anfrage::Keine)
+                return anfrage;
         }
         else if (empfang.length() < 40)
         {
@@ -39,5 +47,5 @@ bool rs485EmpfangPruefen(const char* knotenId)
             empfang = "";
         }
     }
-    return false;
+    return Rs485Anfrage::Keine;
 }

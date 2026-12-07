@@ -89,6 +89,14 @@ int mikrofonPegel() {
 }
 
 void mikrofonAktualisieren() {
+    static unsigned long fensterStart = millis();
+    if (millis() - fensterStart >= 2000)
+    {
+        maxPegel = 0;
+        frequenzMaximum = 0;
+        fensterStart = millis();
+    }
+
     static unsigned long startzeit = millis();
 
     int pegel = mikrofonPegel();
