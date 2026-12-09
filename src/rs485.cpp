@@ -26,6 +26,8 @@ Rs485Anfrage rs485EmpfangPruefen(const char* knotenId)
             String basis = String("GET ") + knotenId;
             Rs485Anfrage anfrage = Rs485Anfrage::Keine;
 
+            Serial.printf("empfangen:<%s>\n", empfang.c_str());
+
             if (empfang == basis)
                 anfrage = Rs485Anfrage::Alle;
             else if (empfang == basis + " MIC")
