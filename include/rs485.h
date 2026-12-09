@@ -7,7 +7,8 @@ enum class Rs485Anfrage
     Keine,
     Alle,
     Mic,
-    Klima
+    Klima,
+    Info
 };
 
 Rs485Anfrage rs485EmpfangPruefen(const char* knotenId);

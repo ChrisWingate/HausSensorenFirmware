@@ -5,7 +5,11 @@
 #include "sht40.h"
 #include "rs485.h"
 
+#ifdef KNOTEN_ZIMMER02
+constexpr char KNOTEN_ID[] = "zimmer02";
+#else
 constexpr char KNOTEN_ID[] = "zimmer01";
+#endif
 constexpr unsigned long SHT40_INVERAL_MS = 3000;
 constexpr unsigned long SCD41_INTERVAL_MS = 6000;
 
@@ -127,6 +131,18 @@ static void messwerteSenden()
     }
 }
 
+static void infoSenden()
+{
+    char json[96];
+    sniprintf(
+        json,
+        sizeof(json),
+        "{\"node\":\"%s\",\"type\":\"info\",\"status\":\"ok\"}",
+        KNOTEN_ID
+    );
+    rs485Senden(json);
+}
+
 void loop()
 {
     switch (rs485EmpfangPruefen(KNOTEN_ID))
@@ -141,6 +157,9 @@ void loop()
         klimaWerteSenden();
         break;
     case Rs485Anfrage::Keine:
+        break;
+    case Rs485Anfrage::Info:
+        infoSenden();
         break;
     }
 

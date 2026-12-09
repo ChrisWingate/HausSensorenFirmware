@@ -32,6 +32,8 @@ Rs485Anfrage rs485EmpfangPruefen(const char* knotenId)
                 anfrage = Rs485Anfrage::Mic;
             else if (empfang == basis + " KLIMA")
                 anfrage = Rs485Anfrage::Klima;
+            else if (empfang == basis + " INFO")
+                anfrage = Rs485Anfrage::Info;
             
             empfang = "";
 
